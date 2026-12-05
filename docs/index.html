@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cantiere Chiaro · Registro documenti</title>
+<style>
+:root{color-scheme:light;--ink:#172e28;--muted:#576961;--line:#dce4db;--paper:#f4f6ef;--green:#204d3d;--lime:#d8ed9c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px system-ui,sans-serif}
+header{background:#122c23;color:white}nav,main{max-width:1180px;margin:auto;padding:0 28px}nav{display:flex;justify-content:space-between;align-items:center;min-height:77px;gap:12px}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.7px}.brand span{color:var(--lime);padding-right:7px}
+a{color:inherit}nav a{font-size:13px;text-decoration:none;border:1px solid #61786e;padding:9px 13px;border-radius:8px;white-space:nowrap}main{padding-top:35px;padding-bottom:30px}
+.hero{background:#204d3d;color:white;border-radius:18px;padding:35px;display:flex;justify-content:space-between;align-items:end;gap:20px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:0 0 0 62%;background:repeating-linear-gradient(130deg,transparent 0 28px,#ffffff14 29px 30px);pointer-events:none}
+.hero>*{z-index:1}.hero p{margin:0;color:#e3efdf}.hero .eyebrow{font-size:12px;color:var(--lime);letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(34px,6vw,64px);letter-spacing:-.055em;line-height:1;margin:10px 0 15px}h2{font-size:24px;letter-spacing:-.04em;margin:0}
+button,input,select{font:inherit}button{cursor:pointer}button,.action{border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:10px 13px;text-decoration:none;font-weight:650}button:hover,.action:hover{border-color:var(--green)}:focus-visible{outline:3px solid #5b8b73;outline-offset:3px}
+.primary{background:var(--lime);color:#182a1c;border-color:transparent;white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:17px 0 24px}.stat{text-align:left;padding:14px 17px}.stat strong{display:block;font-size:30px;line-height:1.15;margin-bottom:6px}.stat[aria-pressed=true]{border-color:#47765e;background:#e8f1db}
+.registry{border:1px solid var(--line);border-radius:14px;background:white;overflow:hidden}.bar{padding:18px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.filters{display:flex;gap:8px;flex-wrap:wrap}input,select{border:1px solid #aebdb3;border-radius:8px;background:white;padding:9px 11px;color:var(--ink);min-width:0}input[type=search]{width:215px;max-width:100%}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:690px;text-align:left}th,td{padding:12px 18px;border-top:1px solid var(--line)}th{background:#f7f8f3;color:var(--muted);font-size:12px}td small{display:block;color:var(--muted);margin-top:3px}.tag{padding:4px 8px;border-radius:5px;font-size:12px;font-weight:650;white-space:nowrap}.pending{background:#e8edf3;color:#274767}.soon{background:#fff0c8;color:#654600}.expired{background:#fce0d9;color:#802c1d}.reviewed{background:#e0efde;color:#275235}.edit{padding:6px 9px;font-size:13px}.note{font-size:13px;color:var(--muted);margin:14px 1px}
+dialog{border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:23px;width:min(460px,calc(100% - 24px))}dialog::backdrop{background:#10291e99}form{display:grid;gap:13px;margin-top:16px}label{display:grid;gap:5px;font-size:13px;font-weight:650}.dialog-actions{display:flex;justify-content:end;gap:8px;margin-top:6px}
+@media(max-width:650px){nav,main{padding-left:14px;padding-right:14px}.hero{padding:24px;align-items:start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.filters{width:100%}input[type=search]{flex:1}.bar{padding:13px}}
+
+[hidden]{display:none!important}.access{max-width:510px;margin:26px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:27px}.access h1{font-size:clamp(34px,6vw,48px)}.access p{color:var(--muted)}.access button{justify-self:start}.switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.message{min-height:1.4em}.account{color:white;background:transparent;border-color:#61786e}.note[role=alert]{color:#802c1d}
+
+.workspace{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:white;display:grid;gap:12px}
+.workspace .filters{align-items:end}.workspace label{flex:1;min-width:170px}.workspace button{white-space:nowrap}.actions{display:flex;flex-wrap:wrap;gap:6px}.tag.missing,.tag.integrate{background:#ffead8;color:#783c1c}
+textarea{font:inherit;border:1px solid #aebdb3;border-radius:8px;padding:8px;resize:vertical}.scope-note{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><span aria-hidden="true">▰</span>Cantiere Chiaro</div><button id="logout" class="account" hidden>Esci</button></nav></header>
+<main>
+<section id="access" class="access" aria-labelledby="access-title">
+  <h1 id="access-title">Il tuo registro</h1>
+  <p>Accedi per ritrovare i documenti dei tuoi subappaltatori.</p>
+  <p id="access-message" class="message" role="status">Connessione in corso…</p>
+  <form id="auth-form" hidden>
+    <label id="email-label">Email<input name="email" type="email" autocomplete="email" required></label>
+    <label id="password-label">Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button id="auth-submit" class="primary" type="submit">Accedi</button>
+  </form>
+  <div id="auth-options" class="switch" hidden>
+    <button id="auth-toggle" type="button">Crea un account</button>
+    <button id="auth-reset" type="button">Password dimenticata</button>
+  </div>
+</section>
+<div id="dashboard" hidden>
+<section class="hero"><div><p class="eyebrow">Area personale</p><h1>Il mio registro</h1><p>Cantieri, imprese e verifiche documentali</p></div><button id="add" class="primary">＋ Voce checklist</button></section>
+<section class="workspace" aria-label="Cantieri e imprese">
+<div class="filters">
+<label>Cantiere<select id="site-filter"></select></label>
+<label>Impresa<select id="company-filter"></select></label>
+<button id="new-site">Nuovo cantiere</button><button id="new-company">Nuova impresa</button>
+<button id="link-company" hidden>Associa impresa</button><button id="invite" hidden>Invita</button>
+</div>
+<p id="scope-note" class="scope-note"></p>
+<div class="filters"><label>Scadenze entro<select id="deadline"><option value="7">7 giorni</option><option value="15">15 giorni</option><option value="30" selected>30 giorni</option></select></label><button id="deadline-report">Prepara riepilogo scadenze</button><button id="missing" data-state="missing" aria-pressed="false">Documenti mancanti</button></div>
+</section>
+<div class="stats" aria-label="Filtra per stato">
+<button class="stat" data-state="all" aria-pressed="true"><strong id="all">0</strong>Tutti i documenti</button>
+<button class="stat" data-state="pending" aria-pressed="false"><strong id="pending">0</strong>Da esaminare</button>
+<button class="stat" data-state="soon" aria-pressed="false"><strong id="soon">0</strong>In scadenza</button>
+<button class="stat" data-state="expired" aria-pressed="false"><strong id="expired">0</strong>Scaduti</button>
+</div>
+<section class="registry" aria-labelledby="registry-title">
+<div class="bar"><h2 id="registry-title">Registro documenti</h2><div class="filters"><input id="search" type="search" aria-label="Cerca nel registro" placeholder="Cerca impresa o documento"><button id="export">Esporta CSV ↓</button></div></div>
+<div class="table"><table><thead><tr><th>Documento</th><th>Subappaltatore</th><th>Scadenza</th><th>Stato e verifica</th><th>Azioni</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<p class="note">Le checklist sono personalizzabili. La verifica e l’esito sono a cura del tecnico.</p>
+<p id="registry-message" class="note" role="alert" hidden></p>
+</div>
+</main>
+<dialog id="editor" aria-labelledby="editor-title"><h2 id="editor-title">Documento</h2>
+<form id="document-form">
+<label>Nome del documento<input name="title" required maxlength="120"></label>
+<label>Impresa<select name="company_id" required></select></label>
+<label>Ambito<select name="site_id"></select></label>
+<label>Categoria<select name="category"><option>Impresa</option><option>Personale</option><option>Macchinari</option><option>POS</option></select></label>
+<label>Scadenza<input name="expiry" type="date"></label>
+<label>Revisione<select name="review"><option value="missing">Mancante</option><option value="pending">Ricevuto · da esaminare</option><option value="reviewed">Esaminato</option><option value="integrate">Da integrare</option></select></label>
+<label>Esito o annotazioni<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+<label>Allegato PDF (max 10 MB)<input name="pdf" type="file" accept=".pdf,application/pdf"></label>
+<p id="existing-pdf" class="scope-note" hidden></p>
+<button type="button" id="inspect-pdf">Leggi PDF</button>
+<button type="button" id="apply-pdf" hidden>Applica i suggerimenti</button>
+<p id="pdf-suggestion" class="scope-note" role="status" hidden></p>
+<p id="editor-message" class="note" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="cancel">Annulla</button><button type="submit" class="primary">Salva</button></div>
+</form></dialog>
+<dialog id="workspace-editor" aria-labelledby="workspace-title">
+<h2 id="workspace-title"></h2>
+<form id="workspace-form">
+<label id="entity-name">Nome<input name="name" maxlength="120"></label>
+<label id="entity-address">Indirizzo<input name="address" maxlength="200"></label>
+<label id="entity-company">Impresa<select name="company_id"></select></label>
+<label id="entity-email">Email<input name="email" type="email" maxlength="254"></label>
+<label id="entity-role">Ruolo<select name="role"><option value="collaborator">Collaboratore · modifica le checklist del cantiere</option><option value="supplier">Impresa · carica PDF nelle proprie voci</option></select></label>
+<div id="invite-list" class="actions" hidden></div>
+<p id="workspace-message" class="note" role="status" hidden></p>
+<div class="dialog-actions"><button type="button" id="workspace-cancel">Chiudi</button><button type="submit" class="primary">Salva</button></div>
+</form>
+</dialog>
+<dialog id="report" aria-labelledby="report-title"><h2 id="report-title">Riepilogo scadenze</h2><form method="dialog"><label>Testo da condividere<textarea id="report-text" readonly rows="9"></textarea></label><button>Chiudi</button></form></dialog>
+<script src="./config.js"></script>
+<script src="./supabase.js"></script>
+<script src="./workspace.js"></script>
+<script src="./app.js"></script>
+<script src="./pdf-review.js"></script>
+</body>
+</html>
