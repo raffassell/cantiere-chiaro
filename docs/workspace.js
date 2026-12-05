@@ -59,7 +59,7 @@ function resetWorkspace() {
   showMessage(byId('navigation-message'), '');
   siteFilter.replaceChildren();
   companyFilter.replaceChildren();
-  for (const dialog of [editor, workspaceEditor, byId('report')]) {
+  for (const dialog of [editor, workspaceEditor, byId('report'), byId('checklist-template')]) {
     if (dialog.open) dialog.close();
   }
   render();

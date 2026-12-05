@@ -130,7 +130,10 @@ function renderNavigation() {
       : 'Consulta i documenti e i cantieri associati a questa impresa.';
     actions.append(site ? navigationButton('Torna al cantiere', () => navigate('site', site.id))
       : navigationButton('Tutte le imprese', () => navigate('companies')));
-    if (canAdd) actions.append(navigationButton('Aggiungi documento', () => openEditor(), true));
+    if (canAdd) {
+      actions.append(navigationButton('Usa un modello', openChecklistTemplate));
+      actions.append(navigationButton('Aggiungi documento', () => openEditor(), true));
+    }
     const details = byId('detail-tabs');
     details.replaceChildren();
     for (const [id, label] of tabs) {
@@ -217,4 +220,41 @@ for (const [id, target] of [['go-sites', 'sites'], ['go-companies', 'companies']
 byId('create-and-link').addEventListener('click', () => {
   workspaceEditor.close();
   openWorkspaceEditor('company-link');
+});
+
+function openChecklistTemplate() {
+  byId('checklist-form').reset();
+  showMessage(byId('checklist-status'),'');
+  byId('checklist-template').showModal();
+}
+byId('checklist-cancel').addEventListener('click',()=>byId('checklist-template').close());
+byId('checklist-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const version=generation;
+  const form=event.target;
+  const submit=form.querySelector('[type=submit]');
+  const siteId=siteFilter.value;
+  const companyId=companyFilter.value;
+  const preset=form.elements.preset.value;
+  submit.disabled=true;
+  showMessage(byId('checklist-status'),'Salvataggio…');
+  try {
+    const {data:count,error}=await supabaseClient.rpc('add_cantiere_checklist',{
+      target_company:companyId,target_site:siteId||null,preset
+    });
+    if (error) throw error;
+    if (generation!==version) return;
+    byId('checklist-template').close();
+    showMessage(byId('navigation-message'),count ? (count===1?'1 voce aggiunta.':count+' voci aggiunte.') : 'Le voci del modello sono già presenti.');
+    try {
+      await loadWorkspace(version);
+      if (generation===version) navigate('company',siteId,companyId,'documents',byId('navigation-message').textContent);
+    } catch {
+      if (generation===version) showMessage(byId('registry-message'),'Checklist salvata. Ricarica per aggiornare il registro.');
+    }
+  } catch {
+    if (generation===version) showMessage(byId('checklist-status'),'Impossibile creare la checklist. Verifica che la migrazione 04-studio.sql sia stata applicata.');
+  } finally {
+    submit.disabled=false;
+  }
 });

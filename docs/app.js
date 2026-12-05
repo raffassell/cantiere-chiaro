@@ -53,10 +53,19 @@ async function syncSession(event, session) {
     return;
   }
 
+  const params = new URLSearchParams(location.search);
+  if (params.get('registro') !== '1' && document.body.dataset.demoRegistry !== 'true') {
+    location.replace('./studio/');
+    return;
+  }
   setWorkspaceBusy(true);
   try {
     await loadWorkspace(version);
-    if (version === generation) setWorkspaceBusy(false);
+    if (version === generation) {
+      setWorkspaceBusy(false);
+      const target = params.get('cantiere');
+      if (target && sites.some(site => site.id === target)) navigate('site',target);
+    }
   } catch {
     if (version === generation) showMessage(registryMessage, 'Caricamento non riuscito. Ricarica la pagina per riprovare.');
   }
