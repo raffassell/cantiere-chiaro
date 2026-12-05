@@ -193,7 +193,7 @@ function list() {
 function registryLink(item) {
   const params = new URLSearchParams({registro:'1'});
   if (item.site_id) params.set('cantiere',item.site_id);
-  return '<a class="btn" href="../?' + esc(params.toString()) + '">Registro del cantiere</a>';
+  return '<a class="btn" href="./?' + esc(params.toString()) + '">Registro del cantiere</a>';
 }
 function practiceDetail(item) {
   const stats = progress(item.id);
@@ -424,11 +424,11 @@ async function startStudio() {
       if (error) throw error;
       activeUser = sessionData.session?.user;
       if (!activeUser) {
-        location.replace('../?studio=1');
+        location.replace('./?studio=1');
         return;
       }
       client.auth.onAuthStateChange((_event,session) => {
-        if (!session || session.user.id !== activeUser.id) location.replace('../?studio=1');
+        if (!session || session.user.id !== activeUser.id) location.replace('./?studio=1');
       });
       $('studio-logout').hidden = false;
       $('studio-logout').addEventListener('click',async event=>{
@@ -438,7 +438,7 @@ async function startStudio() {
         if (error) {
           show('Uscita non riuscita. Riprova.');
           button.disabled=false;
-        } else location.replace('../');
+        } else location.replace('./');
       });
       const name = activeUser.email?.split('@')[0] || 'Tecnico';
       team.splice(0,team.length,{name,initials:initials(name)});

@@ -55,7 +55,7 @@ async function syncSession(event, session) {
 
   const params = new URLSearchParams(location.search);
   if (params.get('registro') !== '1' && document.body.dataset.demoRegistry !== 'true') {
-    location.replace('./studio/');
+    location.replace('./studio.html');
     return;
   }
   setWorkspaceBusy(true);

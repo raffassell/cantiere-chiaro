@@ -68,7 +68,7 @@ function loadDocx() {
   if (window.docx) return Promise.resolve(window.docx);
   if (!docxLibrary) docxLibrary=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='../vendor/docx/docx.js';
+    script.src='./docx.js';
     script.onload=()=>window.docx?resolve(window.docx):reject(Error());
     script.onerror=()=>{docxLibrary=undefined;reject(Error());};
     document.head.append(script);

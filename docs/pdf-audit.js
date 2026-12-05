@@ -153,8 +153,8 @@ async function runAudit(files,profile,company) {
   }
   try {
     $('audit-status').textContent='Preparazione del lettore PDF…';
-    const library=await import('../vendor/pdfjs/pdf.mjs');
-    library.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',location.href).href;
+    const library=await import('./pdf.mjs');
+    library.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.mjs',location.href).href;
     const records=[];
     for (const [index,file] of files.entries()) {
       if (run!==auditRun) return;

@@ -40,8 +40,8 @@ byId('inspect-pdf').addEventListener('click', async () => {
       if (result.error) throw result.error;
       source = result.data;
     }
-    const pdfjs = await import('./vendor/pdfjs/pdf.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.mjs', location.href).href;
+    const pdfjs = await import('./pdf.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.mjs', location.href).href;
     task = pdfjs.getDocument({ data: await source.arrayBuffer(), isEvalSupported: false });
     const pdf = await task.promise;
     let type;

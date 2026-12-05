@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cantiere Chiaro · Studio</title>
+<link rel="stylesheet" href="studio.css">
+<script src="./config.js" defer></script>
+<script src="./supabase.js" defer></script>
+<script src="studio-cloud.js" defer></script>
+<script src="studio.js" defer></script>
+<script src="pdf-audit.js" defer></script>
+<script src="reports.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="mark" data-icon="mark"></div><div>Cantiere Chiaro<small>Studio tecnico</small></div></div>
+  <nav aria-label="Navigazione principale" id="nav">
+    <button data-page="dashboard"><span data-icon="dashboard"></span>Panoramica</button>
+    <button data-page="practices"><span data-icon="folder"></span>Pratiche</button>
+    <button data-page="activities"><span data-icon="checklist"></span>Attività</button>
+    <button data-page="companies"><span data-icon="building"></span>Imprese</button>
+    <button data-page="deadlines"><span data-icon="calendar"></span>Scadenze</button>
+    <button data-page="audit"><span data-icon="checklist"></span>Controllo PDF</button>
+    <button data-page="reports"><span data-icon="folder"></span>Verbali</button>
+  </nav>
+  <a class="registry-link" href="./?registro=1">Registro documenti</a><div class="rail-footer" id="environment-label"></div>
+</aside>
+<main class="main">
+  <header class="topbar"><div id="trail"></div><div class="profile"><span class="avatar a0" id="profile-initials"></span><span id="profile-label"></span><button class="btn" type="button" id="studio-logout" hidden>Esci</button></div></header>
+  <div id="content" aria-busy="true"><p>Caricamento area Studio…</p></div><p id="sync-error" class="empty" role="alert" hidden></p>
+  <p id="toast" class="toast" role="status" hidden></p>
+</main>
+</div>
+<dialog id="dialog" aria-labelledby="modal-title"><article><div class="modal-head"><h2 id="modal-title"></h2><button class="icon close" id="close" type="button" aria-label="Chiudi">×</button></div><div id="modal-content"></div></article></dialog>
+</body></html>
