@@ -13,7 +13,7 @@ const labels = {
   integrate: 'Da integrare', soon: 'In scadenza', expired: 'Scaduto'
 };
 
-let supabase;
+let supabaseClient;
 let currentUser;
 let generation = 0;
 let documents = [];
@@ -71,7 +71,7 @@ async function listRows(table, fields, order, version) {
   const result = [];
   const pageSize = 250;
   for (let offset = 0; ; offset += pageSize) {
-    let query = supabase.from(table).select(fields);
+    let query = supabaseClient.from(table).select(fields);
     for (const column of order) query = query.order(column);
     const { data, error } = await query.range(offset, offset + pageSize - 1);
     if (version !== generation) return [];
@@ -267,7 +267,7 @@ async function validatePdf(file) {
   if (await file.slice(0, 5).text() !== '%PDF-') throw new Error('Il file selezionato non è un PDF valido.');
 }
 
-const bucket = () => supabase.storage.from('cantiere-pdf');
+const bucket = () => supabaseClient.storage.from('cantiere-pdf');
 
 async function openAttachment(doc) {
   const tab = window.open('about:blank', '_blank');
@@ -311,10 +311,10 @@ form.addEventListener('submit', async event => {
       if (version !== generation) return;
       if (values.review === 'missing') values.review = 'pending';
     }
-    const table = supabase.from('documents');
+    const table = supabaseClient.from('documents');
     let write;
     if (supplier) {
-      write = supabase.rpc('submit_cantiere_pdf', { document_id: old.id, pdf_path: values.attachment, pdf_name: values.attachment_name });
+      write = supabaseClient.rpc('submit_cantiere_pdf', { document_id: old.id, pdf_path: values.attachment, pdf_name: values.attachment_name });
     } else if (old) {
       write = table.update(values).eq('id', old.id).select('id').single();
     } else {
@@ -389,7 +389,7 @@ function refreshInvites() {
     panel.append(action('Revoca ' + member.email + ' (' + role + ')', async () => {
       if (!confirm('Revocare l’accesso a ' + member.email + '?')) return;
       const version = generation;
-      const { error } = await supabase.from('site_members').delete()
+      const { error } = await supabaseClient.from('site_members').delete()
         .eq('site_id', member.site_id).eq('email', member.email);
       if (version !== generation) return;
       if (error) {
@@ -418,11 +418,11 @@ workspaceForm.addEventListener('submit', async event => {
       const name = data.name.trim();
       if (!name) throw new Error('Inserisci un nome.');
       const values = mode === 'site' ? { name, address: data.address.trim() } : { name };
-      query = supabase.from(mode === 'site' ? 'sites' : 'companies').insert(values).select('id').single();
+      query = supabaseClient.from(mode === 'site' ? 'sites' : 'companies').insert(values).select('id').single();
     } else if (mode === 'link') {
-      query = supabase.from('site_companies').insert({ site_id: siteFilter.value, company_id: data.company_id });
+      query = supabaseClient.from('site_companies').insert({ site_id: siteFilter.value, company_id: data.company_id });
     } else {
-      query = supabase.from('site_members').upsert({ site_id: siteFilter.value, email: data.email.trim().toLowerCase(),
+      query = supabaseClient.from('site_members').upsert({ site_id: siteFilter.value, email: data.email.trim().toLowerCase(),
         role: data.role, company_id: data.company_id || null }, { onConflict: 'owner_id,site_id,email' });
     }
     const { data: saved, error } = await query;

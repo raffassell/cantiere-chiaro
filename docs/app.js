@@ -67,7 +67,7 @@ authReset.addEventListener('click', () => setMode('reset'));
 logout.addEventListener('click', async () => {
   logout.disabled = true;
   try {
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
     if (error) throw error;
     setMode('login');
     await syncSession('SIGNED_OUT', null);
@@ -87,26 +87,26 @@ authForm.addEventListener('submit', async event => {
   try {
     let result;
     if (mode === 'signup') {
-      result = await supabase.auth.signUp({ email: address, password: secret, options: { emailRedirectTo: returnUrl } });
+      result = await supabaseClient.auth.signUp({ email: address, password: secret, options: { emailRedirectTo: returnUrl } });
       if (!result.error && !result.data.session) {
         setMode('login');
         showMessage(authMessage, 'Controlla la tua posta per confermare l’indirizzo email.');
       }
     } else if (mode === 'reset') {
-      result = await supabase.auth.resetPasswordForEmail(address, { redirectTo: returnUrl });
+      result = await supabaseClient.auth.resetPasswordForEmail(address, { redirectTo: returnUrl });
       if (!result.error) {
         setMode('login');
         showMessage(authMessage, 'Se l’indirizzo è registrato, riceverai un link per cambiare la password.');
       }
     } else if (mode === 'update') {
-      result = await supabase.auth.updateUser({ password: secret });
+      result = await supabaseClient.auth.updateUser({ password: secret });
       if (!result.error) {
         setMode('login');
-        const { data } = await supabase.auth.getSession();
+        const { data } = await supabaseClient.auth.getSession();
         await syncSession('USER_UPDATED', data.session);
       }
     } else {
-      result = await supabase.auth.signInWithPassword({ email: address, password: secret });
+      result = await supabaseClient.auth.signInWithPassword({ email: address, password: secret });
     }
     if (result.error) throw result.error;
   } catch (error) {
@@ -125,9 +125,9 @@ authForm.addEventListener('submit', async event => {
 const config = window.cantiereConfig;
 if (window.supabase && config?.supabaseUrl && config.supabasePublishableKey) {
   try {
-    supabase = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey);
+    supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey);
     setMode('login');
-    supabase.auth.onAuthStateChange((event, session) => {
+    supabaseClient.auth.onAuthStateChange((event, session) => {
       setTimeout(() => void syncSession(event, session), 0);
     });
   } catch {
