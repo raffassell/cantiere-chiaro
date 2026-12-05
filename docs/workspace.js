@@ -7,7 +7,7 @@ const siteFilter = byId('site-filter');
 const companyFilter = byId('company-filter');
 const search = byId('search');
 const rows = byId('rows');
-const controls = ['new-site', 'new-company', 'link-company', 'invite', 'add'];
+
 const labels = {
   missing: 'Mancante', pending: 'Da esaminare', reviewed: 'Esaminato',
   integrate: 'Da integrare', soon: 'In scadenza', expired: 'Scaduto'
@@ -53,6 +53,10 @@ function resetWorkspace() {
   memberships = [];
   filter = 'all';
   search.value = '';
+  page = 'sites';
+  tab = 'summary';
+  category = '';
+  showMessage(byId('navigation-message'), '');
   siteFilter.replaceChildren();
   companyFilter.replaceChildren();
   for (const dialog of [editor, workspaceEditor, byId('report')]) {
@@ -136,7 +140,7 @@ function matchesState(doc, state) {
 
 function visibleDocuments() {
   const query = search.value.trim().toLocaleLowerCase('it');
-  return scopedDocuments().filter(doc => matchesState(doc, filter) &&
+  return scopedDocuments().filter(doc => (!category || doc.category === category) && matchesState(doc, filter) &&
     [doc.title, doc.company, doc.category].join(' ').toLocaleLowerCase('it').includes(query));
 }
 
@@ -166,16 +170,8 @@ function canEdit(doc) {
 }
 
 function render() {
-  const site = currentSite();
-  const owned = site?.owner_id === currentUser && Boolean(site);
-  const scope = scopedDocuments();
-  byId('scope-note').textContent = site
-    ? [site.address, linkedCompanies(site.id).length + ' imprese associate'].filter(Boolean).join(' · ')
-    : 'I documenti generali di un’impresa sono disponibili nei cantieri a cui è associata.';
-  byId('link-company').hidden = byId('invite').hidden = !owned;
-  for (const id of controls) byId(id).disabled = workspaceBusy;
-  byId('add').disabled ||= !(companies.some(company => company.owner_id === currentUser) ||
-    membership(site?.id)?.role === 'collaborator');
+  const scope = scopedDocuments().filter(doc => !category || doc.category === category);
+
   for (const button of document.querySelectorAll('[data-state]')) {
     const state = button.dataset.state;
     const count = scope.filter(doc => matchesState(doc, state)).length;
@@ -208,6 +204,7 @@ function render() {
   if (!rows.rows.length) {
     cell(rows.insertRow(), workspaceBusy ? 'Caricamento…' : 'Nessuna voce corrisponde alla selezione.').colSpan = 5;
   }
+  renderNavigation();
 }
 
 function action(label, handler) {
@@ -236,17 +233,22 @@ function openEditor(doc) {
   const supplier = Boolean(doc && !canEdit(doc));
   const owned = sites.filter(item => item.owner_id === currentUser);
   const general = [['', 'Generale per l’impresa']];
-  const choices = !doc && site && site.owner_id !== currentUser
-    ? [[site.id, site.name]]
-    : [...general, ...owned.map(item => [item.id, item.name])];
+  let choices = [...general, ...owned.map(item => [item.id, item.name])];
+  if (!doc && page === 'company') {
+    const company = companies.find(item => item.id === companyFilter.value);
+    const associated = owned.filter(item => links.some(link => link.site_id === item.id && link.company_id === company?.id));
+    choices = company?.owner_id === currentUser
+      ? [...general, ...(site ? [[site.id, site.name]] : associated.map(item => [item.id, item.name]))]
+      : [[site.id, site.name]];
+  }
   if (doc?.site_id && !choices.some(([id]) => id === doc.site_id)) choices.push([doc.site_id, labelFor(doc)]);
   options(field('site_id'), choices, doc ? doc.site_id || '' : site?.id || '');
   refreshEditorCompanies(doc?.company_id || companyFilter.value);
   for (const name of ['title', 'category', 'expiry', 'review', 'notes']) {
-    field(name).value = doc?.[name] ?? (name === 'category' ? 'Impresa' : name === 'review' ? 'missing' : '');
+    field(name).value = doc?.[name] ?? (name === 'category' ? (category || 'Impresa') : name === 'review' ? 'missing' : '');
     field(name).disabled = supplier;
   }
-  field('company_id').disabled = Boolean(doc);
+  field('company_id').disabled = Boolean(doc) || page === 'company';
   field('site_id').disabled = Boolean(doc);
   field('pdf').required = supplier;
   byId('inspect-pdf').hidden = supplier;
@@ -256,7 +258,7 @@ function openEditor(doc) {
   editor.showModal();
 }
 
-function refreshEditorCompanies(previous = field('company_id').value) {
+function refreshEditorCompanies(previous = (page === 'company' ? companyFilter.value : field('company_id').value)) {
   options(field('company_id'), [['', 'Seleziona impresa'], ...companyChoices(editorCompanies(field('site_id').value))], previous);
 }
 
@@ -333,6 +335,8 @@ form.addEventListener('submit', async event => {
       await bucket().remove([old.attachment]);
     }
     editor.close();
+    if (!old && page === 'company' && tab === 'summary') tab = 'documents';
+    showMessage(byId('navigation-message'), 'Documento salvato.');
     try {
       await loadWorkspace(version);
     } catch {
@@ -363,17 +367,36 @@ function openWorkspaceEditor(mode) {
   if (savingWorkspace) return;
   workspaceMode = mode;
   workspaceForm.reset();
-  const titles = { site: 'Nuovo cantiere', company: 'Nuova impresa', link: 'Associa impresa', invite: 'Invita al cantiere' };
+  const siteName = currentSite()?.name || '';
+  const titles = { site: 'Nuovo cantiere', company: 'Nuova impresa', 'company-link': 'Registra e associa una nuova impresa', link: 'Aggiungi impresa al cantiere', invite: 'Invita al cantiere' };
+  const hints = {
+    site: 'Dai un nome al cantiere. Dopo il salvataggio potrai aggiungere le imprese.',
+    company: 'Inserisci il nome o la ragione sociale. Potrai scegliere questa impresa in qualunque cantiere.',
+    'company-link': 'L’impresa sarà registrata e aggiunta al cantiere ' + siteName + '.',
+    link: 'Scegli un’impresa già registrata oppure creane una nuova per ' + siteName + '.',
+    invite: 'Abilita una persona ad accedere a ' + siteName + ' con la propria email.'
+  };
   byId('workspace-title').textContent = titles[mode];
+  byId('workspace-help').textContent = hints[mode];
+  byId('workspace-submit').textContent = mode === 'link' ? 'Associa impresa' : mode === 'invite' ? 'Abilita accesso' : mode === 'company-link' ? 'Crea e associa' : 'Salva';
+  byId('workspace-submit').hidden = false;
+  byId('create-and-link').hidden = mode !== 'link';
   showMessage(byId('workspace-message'), '');
-  entityField('name', mode === 'site' || mode === 'company');
+  entityField('name', ['site', 'company', 'company-link'].includes(mode));
+  byId('entity-name-label').textContent = mode === 'site' ? 'Nome del cantiere' : 'Nome o ragione sociale';
   entityField('address', mode === 'site', false);
   entityField('email', mode === 'invite');
   entityField('role', mode === 'invite');
   const select = entityField('company_id', mode === 'link');
   if (mode === 'link') {
     const linked = new Set(linkedCompanies(siteFilter.value).map(company => company.id));
-    options(select, [['', 'Seleziona impresa'], ...companyChoices(companies.filter(company => company.owner_id === currentUser && !linked.has(company.id)))]);
+    const available = companies.filter(company => company.owner_id === currentUser && !linked.has(company.id));
+    options(select, [['', 'Seleziona impresa'], ...companyChoices(available)]);
+    if (!available.length) {
+      entityField('company_id', false);
+      byId('workspace-submit').hidden = true;
+      byId('workspace-help').textContent = 'Crea un’impresa per aggiungerla al cantiere ' + siteName + '.';
+    }
   }
   refreshInvites();
   workspaceEditor.showModal();
@@ -408,13 +431,14 @@ workspaceForm.addEventListener('submit', async event => {
   if (!currentUser || savingWorkspace) return;
   const version = generation;
   const mode = workspaceMode;
+  const siteId = siteFilter.value;
   const data = Object.fromEntries(new FormData(workspaceForm));
   const submit = workspaceForm.querySelector('[type=submit]');
   savingWorkspace = submit.disabled = true;
   showMessage(byId('workspace-message'), '');
   try {
     let query;
-    if (mode === 'site' || mode === 'company') {
+    if (['site', 'company', 'company-link'].includes(mode)) {
       const name = data.name.trim();
       if (!name) throw new Error('Inserisci un nome.');
       const values = mode === 'site' ? { name, address: data.address.trim() } : { name };
@@ -428,20 +452,40 @@ workspaceForm.addEventListener('submit', async event => {
     const { data: saved, error } = await query;
     if (error) throw error;
     if (version !== generation) return;
+    if (mode === 'company-link') {
+      const association = await supabaseClient.from('site_companies').insert({ site_id: siteId, company_id: saved.id });
+      if (version !== generation) return;
+      if (association.error) {
+        try {
+          await loadWorkspace(version);
+        } catch {
+          // The company is saved even if the registry could not refresh.
+        }
+        if (version !== generation) return;
+        workspaceEditor.close();
+        showMessage(byId('navigation-message'), 'Impresa creata. Per associarla, riapri Aggiungi impresa e selezionala dall’elenco.');
+        return;
+      }
+    }
     try {
       await loadWorkspace(version);
     } catch {
       if (version === generation) showMessage(byId('registry-message'), 'Modifica salvata. Ricarica la pagina per aggiornare il registro.');
     }
     if (version !== generation) return;
-    if (mode === 'site' && saved) { siteFilter.value = saved.id; refreshSelectors(); search.value = ''; filter = 'all'; }
-    if (mode === 'link') companyFilter.value = data.company_id;
-    render();
     if (mode === 'invite') {
       refreshInvites();
       showMessage(byId('workspace-message'), 'Accesso abilitato. Invia questo indirizzo all’invitato: ' + location.origin + location.pathname);
     } else {
       workspaceEditor.close();
+      if (mode === 'site' && sites.some(item => item.id === saved.id)) {
+        navigate('site', saved.id, '', 'summary', 'Cantiere creato. Ora puoi aggiungere un’impresa.');
+      }
+      const companyId = mode === 'link' ? data.company_id : saved?.id;
+      if (mode !== 'site' && companies.some(item => item.id === companyId)) {
+        navigate('company', mode === 'company' ? '' : siteId, companyId, 'summary',
+          mode === 'company' ? 'Impresa registrata.' : 'Impresa associata. Ora puoi aggiungere i suoi documenti.');
+      }
     }
   } catch (error) {
     if (version === generation) showMessage(byId('workspace-message'), error.code === '23505'
@@ -490,13 +534,9 @@ for (const button of document.querySelectorAll('[data-state]')) {
 }
 
 field('site_id').addEventListener('change', () => refreshEditorCompanies());
-byId('add').addEventListener('click', () => openEditor());
 byId('cancel').addEventListener('click', () => { if (!savingDocument) editor.close(); });
 byId('export').addEventListener('click', exportCsv);
 byId('workspace-cancel').addEventListener('click', () => { if (!savingWorkspace) workspaceEditor.close(); });
-for (const [id, mode] of [['new-site', 'site'], ['new-company', 'company'], ['link-company', 'link'], ['invite', 'invite']]) {
-  byId(id).addEventListener('click', () => openWorkspaceEditor(mode));
-}
 workspaceForm.elements.namedItem('role').addEventListener('change', refreshInviteCompanies);
 editor.addEventListener('cancel', event => { if (savingDocument) event.preventDefault(); });
 workspaceEditor.addEventListener('cancel', event => { if (savingWorkspace) event.preventDefault(); });
