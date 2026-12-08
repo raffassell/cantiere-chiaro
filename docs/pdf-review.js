@@ -47,7 +47,7 @@ byId('inspect-pdf').addEventListener('click', async () => {
     let type;
     let expiry;
     let hasText = false;
-    const pages = Math.min(pdf.numPages, 60);
+    const pages = pdf.numPages;
     for (let number = 1; number <= pages && !(type && expiry); number++) {
       if (version !== generation || !editor.open || selectedDocument !== doc) return;
       const page = await pdf.getPage(number);
@@ -61,7 +61,7 @@ byId('inspect-pdf').addEventListener('click', async () => {
     }
     if (version !== generation || !editor.open || selectedDocument !== doc) return;
     if (!type && !expiry) {
-      showMessage(output, hasText ? 'Nessun suggerimento nelle prime ' + pages + ' pagine.'
+      showMessage(output, hasText ? 'Nessun suggerimento nelle ' + pages + ' pagine.'
         : 'Il PDF non contiene testo estraibile. Per una scansione controlla i dati manualmente.');
       return;
     }

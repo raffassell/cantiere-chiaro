@@ -22,7 +22,7 @@ const team = [
   { name:'Elena Riva', initials:'ER' }, { name:'Matteo Sala', initials:'MS' },
   { name:'Giulia Conti', initials:'GC' }, { name:'Luca Greco', initials:'LG' }
 ];
-const pages = {dashboard:'Panoramica',practices:'Pratiche',activities:'Attività',companies:'Imprese',deadlines:'Scadenze',audit:'Controllo PDF',reports:'Verbali'};
+const pages = {dashboard:'Panoramica',practices:'Pratiche',activities:'Attività',companies:'Imprese',deadlines:'Scadenze',audit:'Controllo PDF',reports:'Verbali',cse:'Registro CSE'};
 const taskStates = {'Da fare':'', 'In corso':'blue', 'Completata':'green'};
 const practiceStates = {'Da avviare':'', 'In corso':'blue', 'In attesa':'amber', 'Chiusa':'green'};
 function dateAfter(days) {
@@ -96,6 +96,7 @@ function go(next, id, preset = '') {
   filter = preset;
   query = '';
   render();
+  if (page==='cse') void loadCse();
   window.scrollTo(0,0);
 }
 const practiceFor = id => data.practices.find(item => item.id === id);
@@ -250,7 +251,7 @@ function render(keepFocus=false) {
   $('trail').innerHTML = '<span class="crumb">Area di lavoro</span> &nbsp;/&nbsp; ' + esc(pages[active]);
   const contents = page==='dashboard'?dashboard():page==='deadline'||page==='deadlines'?deadlines():
     page==='practice'?practiceDetail(practiceFor(currentId)):page==='company'?companyDetail(companyFor(currentId)):
-    page==='audit'?auditView(currentId):page==='reports'?reportView():list();
+    page==='audit'?auditView(currentId):page==='reports'?reportView():page==='cse'?cseView():list();
   $('content').innerHTML = contents;
   if (keepFocus && $('query')) {
     $('query').focus();
@@ -373,11 +374,12 @@ $('content').addEventListener('click',event=>{
   if (action==='new-practice' || action==='edit-practice') editPractice(id);
   if (action==='new-company' || action==='edit-company') editCompany(id);
   if (action==='link-company') linkCompany(id);
+  if (action.startsWith('cse-')) cseActions(action,id);
 });
 dialog.addEventListener('submit',async event=>{
   event.preventDefault();
   if (modalBusy) return;
-  const values = Object.fromEntries([...new FormData(event.target)].map(([key,value])=>[key,value.trim()]));
+  const values = Object.fromEntries([...new FormData(event.target)].filter(([,value])=>typeof value==='string').map(([key,value])=>[key,value.trim()]));
   const required = event.target.querySelector('input[required]');
   if (required && !values[required.name]) {
     required.value = '';
@@ -389,7 +391,7 @@ dialog.addEventListener('submit',async event=>{
   modalBusy = submit.disabled = true;
   message.hidden = true;
   try {
-    await saveModal(values);
+    await saveModal(values,event.target);
     dialog.close();
   } catch (error) {
     message.textContent = error.message;

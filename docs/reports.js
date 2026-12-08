@@ -4,9 +4,11 @@ let audioUrl;
 
 function reportView() {
   const options=data.practices.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.title)+'</option>').join('');
+  const sites=cseSites().map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join('');
   return head('Verbali','Prepara una bozza di sopralluogo a partire dalle tue osservazioni.')+
     section('Dati del sopralluogo','', '<div class="report-view"><form class="report-form" id="report-form">'+
     '<label>Pratica<select name="practice"><option value="">Nessuna pratica selezionata</option>'+options+'</select></label>'+
+    '<label>Cantiere per il fascicolo<select name="site"><option value="">Scegli un cantiere</option>'+sites+'</select></label>'+
     '<label>Luogo del sopralluogo<input name="place" maxlength="160" placeholder="Indica il luogo se diverso dalla pratica"></label>'+
     '<label>Data<input name="date" type="date" value="'+today+'" required></label>'+
     '<label>Presenti<textarea name="people" maxlength="600" placeholder="Nomi o ruoli delle persone presenti"></textarea></label>'+
@@ -127,13 +129,13 @@ $('content').addEventListener('submit',async event=>{
     const notes=fields.notes.value.trim();
     if (!notes) throw Error('Aggiungi almeno un’osservazione.');
     const practice=practiceFor(fields.practice.value);
-    const report={notes,practice:practice?.title,place:fields.place.value.trim()||practice?.address,
+    const report={notes,site:fields.site.value||practice?.site_id,practice:practice?.title,place:fields.place.value.trim()||practice?.address,
       date:fields.date.value,people:fields.people.value.trim(),actions:fields.actions.value.trim()};
     if (fields.photo.files[0]) report.photo=await readPhoto(fields.photo.files[0]);
     if (!form.isConnected) return;
     recentReport=report;
     $('report-result').innerHTML=section('Anteprima della bozza',
-      '<div class="audit-actions"><button type="button" class="btn" id="report-word">Scarica Word</button><button type="button" class="btn" id="report-print">Stampa o salva PDF</button></div>',
+      '<div class="audit-actions"><button type="button" class="btn" id="report-word">Scarica Word</button><button type="button" class="btn" id="report-print">Stampa o salva PDF</button>'+(report.site?'<button type="button" class="btn primary" id="archive-report">Salva nel fascicolo</button>':'')+'</div>',
       '<div class="report-view print-report">'+reportBody(report)+'</div>');
     $('report-result').scrollIntoView({block:'start'});
   } catch (error) {
@@ -144,6 +146,18 @@ $('content').addEventListener('submit',async event=>{
 });
 $('content').addEventListener('click',async event=>{
   if (!recentReport) return;
+  if (event.target.closest('#archive-report')) {
+    const report=recentReport;
+    if (!cseLoaded) await loadCse();
+    if (page!=='reports') return;
+    if (cseFailure) { show(cseFailure);return; }
+    const files={};
+    if (report.photo) files.photo=new File([await (await fetch(report.photo.src)).blob()],'sopralluogo.jpg',{type:'image/jpeg'});
+    if (page!=='reports') return;
+    showCseEditor('inspection',undefined,{site_id:report.site,title:report.practice||'Verbale di sopralluogo',
+      payload:{date:report.date,status:'Svolto',notes:[report.place,report.people,report.notes,report.actions].filter(Boolean).join('\n')},files});
+    return;
+  }
   if (event.target.closest('#report-print')) {
     document.body.classList.add('printing-report');
     try {window.print();} finally {document.body.classList.remove('printing-report');}

@@ -62,5 +62,43 @@ function createStudioCloud(client, user) {
     return data;
   }
 
-  return {load,save,saveCompany};
+  async function listCse() {
+    const results=[];
+    for (let offset=0; ; offset+=200) {
+      const {data,error}=await client.from('cse_records').select('id,site_id,kind,title,payload,revision')
+        .eq('owner_id',user.id).order('changed_at',{ascending:false}).order('id').range(offset,offset+199);
+      if (error) throw error;
+      results.push(...data);
+      if (data.length<200) return results;
+    }
+  }
+
+  async function saveCse(record,existing) {
+    const table=client.from('cse_records');
+    const request=existing?table.update({title:record.title,payload:record.payload,revision:existing.revision+1,
+      changed_at:new Date().toISOString()}).eq('id',existing.id).eq('revision',existing.revision):table.insert(record);
+    const {data,error}=await request.select('id,site_id,kind,title,payload,revision').maybeSingle();
+    if (error||!data) {
+      const conflict=!error||error.code==='23505';
+      const failure=Error(conflict?'Scheda già presente o modificata altrove. Ricarica prima di riprovare.':'Impossibile salvare la scheda.');
+      failure.safeToClean=conflict||/^[0-9A-Z]{5}$/.test(error?.code||'');
+      throw failure;
+    }
+    return data;
+  }
+
+  const cseBucket=()=>client.storage.from('cantiere-cse');
+  async function uploadCse(file,extension) {
+    const path=user.id+'/'+crypto.randomUUID()+'.'+extension;
+    const {error}=await cseBucket().upload(path,file,{contentType:file.type});
+    if (error) throw Error('Caricamento non riuscito. Verifica tipo e dimensione del file.');
+    return {path,name:file.name.slice(0,200)};
+  }
+  async function openCse(path) {
+    const {data,error}=await cseBucket().createSignedUrl(path,60);
+    if (error) throw Error('Impossibile aprire l’allegato.');
+    return data.signedUrl;
+  }
+  const removeCse=paths=>cseBucket().remove(paths);
+  return {load,save,saveCompany,listCse,saveCse,uploadCse,openCse,removeCse};
 }
